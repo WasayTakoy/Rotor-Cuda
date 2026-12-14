@@ -32,7 +32,7 @@ jobs:
           $vcpkgLib = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib"
           $cpp = Get-ChildItem -Path Rotor-Cuda -Recurse -Filter *.cpp | ForEach-Object { $_.FullName }
           $cu = Get-ChildItem -Path Rotor-Cuda -Recurse -Filter *.cu | ForEach-Object { $_.FullName }
-          nvcc -O3 -DWIN64 -DWITHGPU -I Rotor-Cuda -I "$vcpkgInc" "-gencode=arch=compute_86,code=sm_86" -Xcompiler "/O2 /EHsc /DWIN64 /DWITHGPU" $cpp $cu -L "$vcpkgLib" -lgmp -lws2_32 -luser32 -ladvapi32 -o build_out/Rotor-Cuda.exe
+          nvcc -allow-unsupported-compiler -O3 -DWIN64 -DWITHGPU -I Rotor-Cuda -I "$vcpkgInc" "-gencode=arch=compute_86,code=sm_86" -Xcompiler "/O2 /EHsc /DWIN64 /DWITHGPU" $cpp $cu -L "$vcpkgLib" -lgmp -lws2_32 -luser32 -ladvapi32 -o build_out/Rotor-Cuda.exe
           if ($LASTEXITCODE -ne 0) { throw "NVCC failed!" }
           Copy-Item "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin\gmp-10.dll" build_out\
 
