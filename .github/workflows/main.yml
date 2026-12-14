@@ -15,22 +15,28 @@ jobs:
       - name: Setup MSVC Compiler
         uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Install GMP library
+        run: vcpkg install gmp:x64-windows
+
       - name: Install CUDA Toolkit
         uses: Jimver/cuda-toolkit@v0.2.15
         with:
           cuda: '12.2.2'
           sub-packages: '["nvcc", "cudart", "curand_dev"]'
 
-      - name: Check files and Build with NVCC
+      - name: Build Rotor-Cuda and BinSort
         run: |
-          Get-ChildItem -Recurse
           New-Item -ItemType Directory -Force -Path build_out
+          $vcpkgInc = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\include"
+          $vcpkgLib = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib"
           $cpp = Get-ChildItem -Path Rotor-Cuda -Recurse -Filter *.cpp | ForEach-Object { $_.FullName }
           $cu = Get-ChildItem -Path Rotor-Cuda -Recurse -Filter *.cu | ForEach-Object { $_.FullName }
-          nvcc -O3 -DWIN64 -DWITHGPU -I Rotor-Cuda "-gencode=arch=compute_86,code=sm_86" $cpp $cu -o build_out/Rotor-Cuda.exe
+          nvcc -O3 -DWIN64 -DWITHGPU -I Rotor-Cuda -I "$vcpkgInc" "-gencode=arch=compute_86,code=sm_86" $cpp $cu -L "$vcpkgLib" -lgmp -o build_out/Rotor-Cuda.exe
+          cl /O2 /EHsc /I "$vcpkgInc" BinSort\BinSort.cpp /link /LIBPATH:"$vcpkgLib" gmp.lib /OUT:build_out\BinSort.exe
+          Copy-Item "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin\*.dll" build_out\
 
       - name: Upload EXE Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Rotor-Cuda-Windows
-          path: build_out/*.exe
+          path: build_out/*
