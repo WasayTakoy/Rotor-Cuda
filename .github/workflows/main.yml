@@ -14,15 +14,19 @@ jobs:
         uses: Jimver/cuda-toolkit@v0.2.15
         with:
           cuda: '12.2.2'
+          sub-packages: '["nvcc", "cudart", "curand_dev"]'
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build Solution
-        run: msbuild Rotor-Cuda.sln /p:Configuration=Release /p:Platform=x64
+      - name: Find and Build Solution
+        run: |
+          $sln = Get-ChildItem -Recurse -Filter *.sln | Where-Object { $_.Name -notlike "*BinSort*" } | Select-Object -First 1
+          Write-Host "Building $($sln.FullName)"
+          msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64
 
       - name: Upload EXE Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Rotor-Cuda-Windows
-          path: x64/Release/*.exe
+          path: "**/Release/*.exe"
